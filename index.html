@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Poin Pelanggaran - SMAN 1 Tarakan</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --secondary-bg: #f8f9fa;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--secondary-bg);
+            color: var(--text-color);
+        }
+
+        .header-school {
+            background: linear-gradient(135deg, #0d6efd 0%, #0043a8 100%);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Penyesuaian Logo Baru */
+        .school-logo {
+            width: 50px;
+            height: auto;
+            margin-right: 15px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 15px 20px;
+        }
+
+        .btn-custom {
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+        }
+
+        .badge-point {
+            font-size: 0.9em;
+            padding: 6px 10px;
+        }
+
+        @media print {
+            body { background-color: white; }
+            .no-print { display: none !important; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+            .header-school { background: none; color: black; border-bottom: 2px solid black; padding-bottom: 10px; }
+            .table { width: 100%; border: 1px solid #000; }
+            th, td { border: 1px solid #000 !important; }
+            #print-title { display: block !important; text-align: center; margin-bottom: 20px; }
+        }
+        
+        #print-title { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header-school">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <img src="logosmansa.png" alt="Logo SMAN 1 Tarakan" class="school-logo">
+                <div>
+                    <h2 class="mb-0 fw-bold">SIPELANG</h2>
+                    <p class="mb-0 opacity-75">Sistem Pencatatan Pelanggaran Siswa - SMAN 1 Tarakan</p>
+                </div>
+            </div>
+            <div class="text-end d-none d-md-block">
+                <span id="current-date"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row mb-4 no-print">
+            <div class="col-md-4">
+                <div class="card text-center p-3 text-primary bg-primary-subtle border-primary">
+                    <h4>Total Pelanggaran</h4>
+                    <h2 class="fw-bold" id="total-cases">0</h2>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center p-3 text-danger bg-danger-subtle border-danger">
+                    <h4>Poin Tertinggi</h4>
+                    <h2 class="fw-bold" id="highest-points">0</h2>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center p-3 text-success bg-success-subtle border-success">
+                    <h4>Siswa Terdata</h4>
+                    <h2 class="fw-bold" id="total-students">0</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 no-print">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-plus-circle"></i> Input Pelanggaran</span>
+                    </div>
+                    <div class="card-body">
+                        <form id="violationForm">
+                            <div class="mb-3">
+                                <label class="form-label">Nama Siswa</label>
+                                <input type="text" class="form-control" id="studentName" placeholder="Contoh: Budi Santoso" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Kelas</label>
+                                <select class="form-select" id="studentClass" required>
+                                    <option value="" selected disabled>Pilih Kelas...</option>
+                                    <option value="XII-KESEHATAN1">XII-KESEHATAN1</option>
+                                    <option value="XII-KESEHATAN2">XII-KESEHATAN2</option>
+                                    <option value="XII-KESEHATAN3">XII-KESEHATAN3</option>
+                                    <option value="XII-SOSIAL1">XII-SOSIAL1</option>
+                                    <option value="XII-SOSIAL2">XII-SOSIAL2</option>
+                                    <option value="XII-SOSIAL3">XII-SOSIAL3</option>
+                                    <option value="XII-SOSIAL4">XII-SOSIAL4</option>
+
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Jenis Pelanggaran</label>
+                                <select class="form-select" id="violationType" onchange="updateAutoPoints()" required>
+                                    <option value="" selected disabled>Pilih Jenis Pelanggaran...</option>
+                                    <option value="Terlambat Sekolah" data-point="5">Terlambat Sekolah (5 Poin)</option>
+                                    <option value="Atribut Tidak Lengkap" data-point="5">Atribut Tidak Lengkap (5 Poin)</option>
+                                    <option value="Rambut Gondrong (Putra)" data-point="10">Rambut Gondrong (10 Poin)</option>
+                                    <option value="Keluar Lingkungan Tanpa Izin" data-point="15">Keluar Lingkungan Tanpa Izin (15 Poin)</option>
+                                    <option value="Bolos Jam Pelajaran" data-point="20">Bolos Jam Pelajaran (20 Poin)</option>
+                                    <option value="Merokok di Area Sekolah" data-point="50">Merokok di Area Sekolah (50 Poin)</option>
+                                    <option value="Membawa/Menggunakan Sajam" data-point="75">Membawa/Menggunakan Sajam (75 Poin)</option>
+                                    <option value="Tawuran/Berkelahi" data-point="100">Tawuran/Berkelahi (100 Poin)</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Poin (Otomatis)</label>
+                                <input type="number" class="form-control bg-light" id="violationPoints" readonly required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Tanggal</label>
+                                <input type="date" class="form-control" id="violationDate" required>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-custom">Simpan Data</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="bi bi-table"></i> Data Pelanggaran</span>
+                        <div class="d-flex gap-2 no-print">
+                            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Cari nama siswa..." style="width: 200px;">
+                            <button onclick="window.print()" class="btn btn-dark btn-sm btn-custom"><i class="bi bi-printer"></i> Cetak Laporan</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="print-title">
+                            <h3>Laporan Pelanggaran Siswa</h3>
+                            <h4>SMAN 1 Tarakan</h4>
+                            <hr>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="dataTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nama Siswa</th>
+                                        <th>Kelas</th>
+                                        <th>Pelanggaran</th>
+                                        <th>Tanggal</th>
+                                        <th class="text-center">Poin</th>
+                                        <th class="text-center no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="emptyState" class="text-center py-5 d-none">
+                            <i class="bi bi-clipboard-x text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Belum ada data pelanggaran.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header bg-light">
+                        <span><i class="bi bi-bar-chart-steps"></i> Rekap Akumulasi Poin Siswa</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm align-middle">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Nama Siswa</th>
+                                        <th>Kelas</th>
+                                        <th class="text-center">Total Poin</th>
+                                        <th>Status/Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recapBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let violations = [
+            { id: 1, name: "Andi Saputra", class: "XII-IPA1", type: "Terlambat Sekolah", points: 5, date: "2023-10-01" },
+            { id: 2, name: "Siti Aminah", class: "XI-IPS1", type: "Atribut Tidak Lengkap", points: 5, date: "2023-10-02" },
+            { id: 3, name: "Rizky Pratama", class: "X-E1", type: "Merokok di Area Sekolah", points: 50, date: "2023-10-03" },
+            { id: 4, name: "Dewi Lestari", class: "XII-IPA1", type: "Bolos Jam Pelajaran", points: 20, date: "2023-10-05" },
+            { id: 5, name: "Budi Santoso", class: "XI-IPA1", type: "Rambut Gondrong (Putra)", points: 10, date: "2023-10-06" }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTable(violations);
+            updateStats();
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('violationDate').valueAsDate = new Date();
+        });
+
+        function updateAutoPoints() {
+            const select = document.getElementById('violationType');
+            const pointInput = document.getElementById('violationPoints');
+            const selectedOption = select.options[select.selectedIndex];
+            const points = selectedOption.getAttribute('data-point');
+            
+            pointInput.value = points ? points : "";
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                emptyState.classList.remove('d-none');
+                renderRecap();
+                return;
+            } else {
+                emptyState.classList.add('d-none');
+            }
+
+            data.forEach((item, index) => {
+                let badgeClass = 'bg-success';
+                if(item.points >= 20) badgeClass = 'bg-warning text-dark';
+                if(item.points >= 50) badgeClass = 'bg-danger';
+
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td class="fw-bold">${item.name}</td>
+                        <td><span class="badge bg-secondary opacity-75">${item.class}</span></td>
+                        <td>${item.type}</td>
+                        <td>${formatDate(item.date)}</td>
+                        <td class="text-center">
+                            <span class="badge ${badgeClass} badge-point">${item.points} Poin</span>
+                        </td>
+                        <td class="text-center no-print">
+                            <button onclick="deleteViolation(${item.id})" class="btn btn-outline-danger btn-sm" title="Hapus">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+            renderRecap();
+        }
+
+        // FUNGSI BARU: Render Rekap Akumulasi
+        function renderRecap() {
+            const recapBody = document.getElementById('recapBody');
+            recapBody.innerHTML = '';
+
+            // Grouping and summing points
+            const summary = violations.reduce((acc, curr) => {
+                if (!acc[curr.name]) {
+                    acc[curr.name] = { name: curr.name, class: curr.class, total: 0 };
+                }
+                acc[curr.name].total += curr.points;
+                return acc;
+            }, {});
+
+            Object.values(summary).sort((a, b) => b.total - a.total).forEach(student => {
+                let status = '<span class="text-success small">Peringatan Lisan</span>';
+                let rowClass = "";
+                
+                if (student.total >= 100) {
+                    status = '<span class="text-danger fw-bold small">DO / Skorsing Berat</span>';
+                    rowClass = "table-danger";
+                } else if (student.total >= 50) {
+                    status = '<span class="text-danger small">Panggilan Orang Tua</span>';
+                } else if (student.total >= 25) {
+                    status = '<span class="text-warning small">Peringatan Tertulis</span>';
+                }
+
+                const row = `
+                    <tr class="${rowClass}">
+                        <td>${student.name}</td>
+                        <td>${student.class}</td>
+                        <td class="text-center fw-bold">${student.total}</td>
+                        <td>${status}</td>
+                    </tr>
+                `;
+                recapBody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('violationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('studentName').value;
+            const kelas = document.getElementById('studentClass').value;
+            const type = document.getElementById('violationType').value;
+            const points = parseInt(document.getElementById('violationPoints').value);
+            const date = document.getElementById('violationDate').value;
+
+            const newViolation = {
+                id: Date.now(),
+                name: name,
+                class: kelas,
+                type: type,
+                points: points,
+                date: date
+            };
+
+            violations.unshift(newViolation);
+            renderTable(violations);
+            updateStats();
+            
+            this.reset();
+            document.getElementById('violationDate').valueAsDate = new Date();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Data Tersimpan',
+                text: 'Pelanggaran berhasil ditambahkan.',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        });
+
+        function deleteViolation(id) {
+            Swal.fire({
+                title: 'Hapus data?',
+                text: "Data yang dihapus tidak bisa dikembalikan!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    violations = violations.filter(v => v.id !== id);
+                    renderTable(violations);
+                    updateStats();
+                    Swal.fire('Terhapus!', 'Data telah dihapus.', 'success');
+                }
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('keyup', function(e) {
+            const keyword = e.target.value.toLowerCase();
+            const filteredData = violations.filter(item => 
+                item.name.toLowerCase().includes(keyword) || 
+                item.class.toLowerCase().includes(keyword) ||
+                item.type.toLowerCase().includes(keyword)
+            );
+            renderTable(filteredData);
+        });
+
+        function updateStats() {
+            document.getElementById('total-cases').innerText = violations.length;
+            const maxPoints = violations.length > 0 ? Math.max(...violations.map(v => v.points)) : 0;
+            document.getElementById('highest-points').innerText = maxPoints;
+            const uniqueStudents = [...new Set(violations.map(v => v.name))];
+            document.getElementById('total-students').innerText = uniqueStudents.length;
+        }
+
+        function formatDate(dateString) {
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+    </script>
+</body>
+</html>
